@@ -34,7 +34,6 @@ public class RateLimiter {
         UserWindow window = users.get(userId);
 
         synchronized (window) {
-            // Reset window if expired
             if (now - window.windowStart > windowSizeMillis) {
                 window.windowStart = now;
                 window.requestCount.set(0);
@@ -52,7 +51,7 @@ public class RateLimiter {
     }
 
     public void printStats() {
-        System.out.println("\n===== Rate Limiter Stats =====");
+        System.out.println("\n== Rate Limiter Stats ===");
         System.out.println("Total Requests: " + totalRequests.get());
         System.out.println("Allowed Requests: " + allowedRequests.get());
         System.out.println("Rejected Requests: " + rejectedRequests.get());
@@ -64,16 +63,36 @@ public class RateLimiter {
         }
     }
 
-    // Simple test simulation
     public static void main(String[] args) throws InterruptedException {
 
         RateLimiter limiter = new RateLimiter(3, 5000); // 3 requests per 5 seconds
-        String user = "user1";
 
-        for (int i = 1; i <= 5; i++) {
-            boolean allowed = limiter.allow(user);
-            System.out.println("Request " + i + " allowed: " + allowed);
-            Thread.sleep(500); 
+        // Multiple users
+        String[] users = {"user1", "user2", "user3"};
+
+        Thread[] threads = new Thread[5];
+
+        for (int i = 0; i < threads.length; i++) {
+            threads[i] = new Thread(() -> {
+                for (int j = 0; j < 10; j++) {
+                    String user = users[(int)(Math.random() * users.length)];
+                    boolean allowed = limiter.allow(user);
+                    System.out.println(Thread.currentThread().getName() +
+                            " -> " + user + " allowed: " + allowed);
+
+                    try {
+                        Thread.sleep(200); 
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+
+            threads[i].start();
+        }
+
+        for (Thread t : threads) {
+            t.join();
         }
 
         limiter.printStats();
