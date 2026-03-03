@@ -67,7 +67,6 @@ public class RateLimiter {
 
         RateLimiter limiter = new RateLimiter(3, 5000); // 3 requests per 5 seconds
 
-        // Multiple users
         String[] users = {"user1", "user2", "user3"};
 
         Thread[] threads = new Thread[5];
