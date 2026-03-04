@@ -14,6 +14,10 @@ public class RateLimiter {
         long windowStart;
         AtomicInteger requestCount = new AtomicInteger(0);
 
+        AtomicInteger totalRequests = new AtomicInteger(0);
+        AtomicInteger allowedRequests = new AtomicInteger(0);
+        AtomicInteger rejectedRequests = new AtomicInteger(0);
+
         UserWindow(long windowStart) {
             this.windowStart = windowStart;
         }
@@ -27,6 +31,7 @@ public class RateLimiter {
     }
 
     public boolean allow(String userId) {
+
         long now = System.currentTimeMillis();
         totalRequests.incrementAndGet();
 
@@ -34,32 +39,61 @@ public class RateLimiter {
         UserWindow window = users.get(userId);
 
         synchronized (window) {
+
+            window.totalRequests.incrementAndGet();
+
             if (now - window.windowStart > windowSizeMillis) {
                 window.windowStart = now;
                 window.requestCount.set(0);
             }
 
             if (window.requestCount.get() < maxRequests) {
+
                 window.requestCount.incrementAndGet();
+
                 allowedRequests.incrementAndGet();
+                window.allowedRequests.incrementAndGet();
+
                 return true;
+
             } else {
+
                 rejectedRequests.incrementAndGet();
+                window.rejectedRequests.incrementAndGet();
+
                 return false;
             }
         }
     }
 
     public void printStats() {
-        System.out.println("\n== Rate Limiter Stats ===");
+
+        System.out.println("\n===== Global Rate Limiter Stats =====");
+
         System.out.println("Total Requests: " + totalRequests.get());
         System.out.println("Allowed Requests: " + allowedRequests.get());
         System.out.println("Rejected Requests: " + rejectedRequests.get());
 
         int total = totalRequests.get();
+
         if (total > 0) {
             double successRate = (double) allowedRequests.get() / total;
             System.out.println("Success Rate: " + successRate);
+        }
+    }
+
+    public void printUserStats() {
+
+        System.out.println("\n===== Per User Stats =====");
+
+        for (String user : users.keySet()) {
+
+            UserWindow window = users.get(user);
+
+            System.out.println("User: " + user);
+            System.out.println("  Total Requests: " + window.totalRequests.get());
+            System.out.println("  Allowed Requests: " + window.allowedRequests.get());
+            System.out.println("  Rejected Requests: " + window.rejectedRequests.get());
         }
     }
 
@@ -72,19 +106,25 @@ public class RateLimiter {
         Thread[] threads = new Thread[5];
 
         for (int i = 0; i < threads.length; i++) {
+
             threads[i] = new Thread(() -> {
+
                 for (int j = 0; j < 10; j++) {
+
                     String user = users[(int)(Math.random() * users.length)];
+
                     boolean allowed = limiter.allow(user);
+
                     System.out.println(Thread.currentThread().getName() +
                             " -> " + user + " allowed: " + allowed);
 
                     try {
-                        Thread.sleep(200); 
+                        Thread.sleep(200);
                     } catch (InterruptedException e) {
                         e.printStackTrace();
                     }
                 }
+
             });
 
             threads[i].start();
@@ -95,5 +135,6 @@ public class RateLimiter {
         }
 
         limiter.printStats();
+        limiter.printUserStats();
     }
 }
