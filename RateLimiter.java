@@ -79,6 +79,9 @@ public class RateLimiter {
         if (total > 0) {
             double successRate = (double) allowedRequests.get() / total;
             System.out.println("Success Rate: " + successRate);
+
+            double percentage = successRate * 100;
+            System.out.println("Success Percentage: " + String.format("%.2f", percentage) + "%");
         }
     }
 
@@ -134,6 +137,10 @@ public class RateLimiter {
             t.join();
         }
 
+        limiter.printStats();
+        limiter.printUserStats();
+    }
+}
         limiter.printStats();
         limiter.printUserStats();
     }
