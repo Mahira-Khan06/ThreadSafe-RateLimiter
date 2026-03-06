@@ -68,7 +68,11 @@ public class RateLimiter {
 
     public void printStats() {
 
-        System.out.println("\n===== Global Rate Limiter Stats =====");
+        System.out.println("\n========== GLOBAL RATE LIMITER STATS =========="); // divider for cleaner lookk
+        System.out.println("Rate Limit: " + maxRequests + " requests per " 
+                + (windowSizeMillis / 1000) + " seconds"); 
+
+        System.out.println("Active Users: " + users.size()); 
 
         System.out.println("Total Requests: " + totalRequests.get());
         System.out.println("Allowed Requests: " + allowedRequests.get());
@@ -81,13 +85,16 @@ public class RateLimiter {
             System.out.println("Success Rate: " + successRate);
 
             double percentage = successRate * 100;
-            System.out.println("Success Percentage: " + String.format("%.2f", percentage) + "%");
+            System.out.println("Success Percentage: " 
+                    + String.format("%.2f", percentage) + "%");
         }
+
+        System.out.println("==============================================="); // divider for cleaner look
     }
 
     public void printUserStats() {
 
-        System.out.println("\n===== Per User Stats =====");
+        System.out.println("\n============= PER USER STATS =============");
 
         for (String user : users.keySet()) {
 
@@ -98,6 +105,8 @@ public class RateLimiter {
             System.out.println("  Allowed Requests: " + window.allowedRequests.get());
             System.out.println("  Rejected Requests: " + window.rejectedRequests.get());
         }
+
+        System.out.println("==========================================");
     }
 
     public static void main(String[] args) throws InterruptedException {
@@ -118,8 +127,8 @@ public class RateLimiter {
 
                     boolean allowed = limiter.allow(user);
 
-                    System.out.println(Thread.currentThread().getName() +
-                            " -> " + user + " allowed: " + allowed);
+                    System.out.println("[" + Thread.currentThread().getName() + "] "
+                            + user + " allowed: " + allowed); 
 
                     try {
                         Thread.sleep(200);
@@ -137,10 +146,6 @@ public class RateLimiter {
             t.join();
         }
 
-        limiter.printStats();
-        limiter.printUserStats();
-    }
-}
         limiter.printStats();
         limiter.printUserStats();
     }
