@@ -1,5 +1,7 @@
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Iterator;
+import java.util.Map;
 
 public class RateLimiter {
 
@@ -66,13 +68,31 @@ public class RateLimiter {
         }
     }
 
+    // Auto cleanup of expired users
+    public void cleanupExpiredUsers() {
+
+        long now = System.currentTimeMillis();
+
+        Iterator<Map.Entry<String, UserWindow>> it = users.entrySet().iterator();
+
+        while (it.hasNext()) {
+
+            Map.Entry<String, UserWindow> entry = it.next();
+            UserWindow window = entry.getValue();
+
+            if (now - window.windowStart > windowSizeMillis * 2) {
+                it.remove();
+            }
+        }
+    }
+
     public void printStats() {
 
-        System.out.println("\n========== GLOBAL RATE LIMITER STATS =========="); // divider for cleaner lookk
-        System.out.println("Rate Limit: " + maxRequests + " requests per " 
-                + (windowSizeMillis / 1000) + " seconds"); 
+        System.out.println("\n========== GLOBAL RATE LIMITER STATS ==========");
+        System.out.println("Rate Limit: " + maxRequests + " requests per "
+                + (windowSizeMillis / 1000) + " seconds");
 
-        System.out.println("Active Users: " + users.size()); 
+        System.out.println("Active Users: " + users.size());
 
         System.out.println("Total Requests: " + totalRequests.get());
         System.out.println("Allowed Requests: " + allowedRequests.get());
@@ -81,15 +101,16 @@ public class RateLimiter {
         int total = totalRequests.get();
 
         if (total > 0) {
+
             double successRate = (double) allowedRequests.get() / total;
             System.out.println("Success Rate: " + successRate);
 
             double percentage = successRate * 100;
-            System.out.println("Success Percentage: " 
+            System.out.println("Success Percentage: "
                     + String.format("%.2f", percentage) + "%");
         }
 
-        System.out.println("==============================================="); // divider for cleaner look
+        System.out.println("===============================================");
     }
 
     public void printUserStats() {
@@ -100,10 +121,20 @@ public class RateLimiter {
 
             UserWindow window = users.get(user);
 
+            int total = window.totalRequests.get();
+            int allowed = window.allowedRequests.get();
+
+            double successRate = 0;
+
+            if (total > 0) {
+                successRate = (double) allowed / total;
+            }
+
             System.out.println("User: " + user);
-            System.out.println("  Total Requests: " + window.totalRequests.get());
-            System.out.println("  Allowed Requests: " + window.allowedRequests.get());
+            System.out.println("  Total Requests: " + total);
+            System.out.println("  Allowed Requests: " + allowed);
             System.out.println("  Rejected Requests: " + window.rejectedRequests.get());
+            System.out.println("  Success Rate: " + String.format("%.2f", successRate * 100) + "%");
         }
 
         System.out.println("==========================================");
@@ -111,7 +142,7 @@ public class RateLimiter {
 
     public static void main(String[] args) throws InterruptedException {
 
-        RateLimiter limiter = new RateLimiter(3, 5000); // 3 requests per 5 seconds
+        RateLimiter limiter = new RateLimiter(3, 5000);
 
         String[] users = {"user1", "user2", "user3"};
 
@@ -128,7 +159,7 @@ public class RateLimiter {
                     boolean allowed = limiter.allow(user);
 
                     System.out.println("[" + Thread.currentThread().getName() + "] "
-                            + user + " allowed: " + allowed); 
+                            + user + " allowed: " + allowed);
 
                     try {
                         Thread.sleep(200);
@@ -145,6 +176,9 @@ public class RateLimiter {
         for (Thread t : threads) {
             t.join();
         }
+
+        // cleanup inactive users
+        limiter.cleanupExpiredUsers();
 
         limiter.printStats();
         limiter.printUserStats();
