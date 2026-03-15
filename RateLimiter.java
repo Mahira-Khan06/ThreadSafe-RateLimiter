@@ -30,6 +30,8 @@ public class RateLimiter {
     public RateLimiter(int maxRequests, long windowSizeMillis) {
         this.maxRequests = maxRequests;
         this.windowSizeMillis = windowSizeMillis;
+
+        startCleanupThread(); 
     }
 
     public boolean allow(String userId) {
@@ -68,7 +70,7 @@ public class RateLimiter {
         }
     }
 
-    // Auto cleanup of expired users
+    //Cleanup expired users
     public void cleanupExpiredUsers() {
 
         long now = System.currentTimeMillis();
@@ -84,6 +86,23 @@ public class RateLimiter {
                 it.remove();
             }
         }
+    }
+    
+    private void startCleanupThread() {
+
+        Thread cleaner = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(10000); 
+                    cleanupExpiredUsers();
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+
+        cleaner.setDaemon(true); 
+        cleaner.start();
     }
 
     public void printStats() {
@@ -176,9 +195,6 @@ public class RateLimiter {
         for (Thread t : threads) {
             t.join();
         }
-
-        // cleanup inactive users
-        limiter.cleanupExpiredUsers();
 
         limiter.printStats();
         limiter.printUserStats();
