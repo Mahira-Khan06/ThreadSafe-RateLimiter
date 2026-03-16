@@ -70,7 +70,6 @@ public class RateLimiter {
         }
     }
 
-    //Cleanup expired users
     public void cleanupExpiredUsers() {
 
         long now = System.currentTimeMillis();
