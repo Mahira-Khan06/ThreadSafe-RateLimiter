@@ -12,6 +12,8 @@ public class RateLimiter {
     private AtomicInteger allowedRequests = new AtomicInteger(0);
     private AtomicInteger rejectedRequests = new AtomicInteger(0);
 
+    private final long startTime = System.currentTimeMillis(); 
+
     private static class UserWindow {
         long windowStart;
         AtomicInteger requestCount = new AtomicInteger(0);
@@ -31,7 +33,7 @@ public class RateLimiter {
         this.maxRequests = maxRequests;
         this.windowSizeMillis = windowSizeMillis;
 
-        startCleanupThread(); 
+        startCleanupThread();
     }
 
     public boolean allow(String userId) {
@@ -86,13 +88,13 @@ public class RateLimiter {
             }
         }
     }
-    
+
     private void startCleanupThread() {
 
         Thread cleaner = new Thread(() -> {
             while (true) {
                 try {
-                    Thread.sleep(10000); 
+                    Thread.sleep(10000);
                     cleanupExpiredUsers();
                 } catch (InterruptedException e) {
                     e.printStackTrace();
@@ -100,7 +102,7 @@ public class RateLimiter {
             }
         });
 
-        cleaner.setDaemon(true); 
+        cleaner.setDaemon(true);
         cleaner.start();
     }
 
@@ -126,6 +128,12 @@ public class RateLimiter {
             double percentage = successRate * 100;
             System.out.println("Success Percentage: "
                     + String.format("%.2f", percentage) + "%");
+        }
+
+        long elapsedTime = System.currentTimeMillis() - startTime;
+        if (elapsedTime > 0) {
+            double rps = (double) totalRequests.get() / (elapsedTime / 1000.0);
+            System.out.println("Throughput (req/sec): " + String.format("%.2f", rps));
         }
 
         System.out.println("===============================================");
