@@ -53,7 +53,15 @@ java RateLimiter
 - Synchronization (synchronized blocks)  
 
 ---
+## 📌 Simulation Note
 
+This project simulates multiple users making requests automatically.
+
+- Users (`user1`, `user2`, `user3`) are predefined  
+- Requests are generated randomly across multiple threads  
+- This helps demonstrate real-world concurrent API traffic  
+
+No manual input is required to run the simulation.
 
 ## 🎯 Why this project?
 
